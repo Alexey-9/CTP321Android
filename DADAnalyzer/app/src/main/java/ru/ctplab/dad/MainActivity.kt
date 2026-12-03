@@ -32,6 +32,8 @@ class MainActivity : Activity() {
     private lateinit var mode: Spinner
     private lateinit var pressureUnit: Spinner
     private lateinit var queryVoltage: EditText
+    private lateinit var minThreshold: EditText
+    private lateinit var maxThreshold: EditText
     private lateinit var results: TextView
     private lateinit var table: LinearLayout
     private lateinit var graph: FitGraph
@@ -85,12 +87,19 @@ class MainActivity : Activity() {
         graph = FitGraph(this)
         root.addView(graph, LinearLayout.LayoutParams(-1, dp(230)))
         gap(12)
-        section("4. РАСЧЁТ ДАВЛЕНИЯ ПО НАПРЯЖЕНИЮ")
+        section("4. ДИАПАЗОН ДАД ДЛЯ КАРТ J7ESA")
+        root.addView(label("Укажи рабочие границы абсолютного давления датчика. Они задают диапазон для построения карт.", 12, MUTED))
+        minThreshold = field("Минимальный порог давления, кПа abs", "")
+        maxThreshold = field("Максимальный порог давления, кПа abs", "")
+        root.addView(minThreshold, lp()); root.addView(maxThreshold, lp())
+        root.addView(button("ПРИМЕНИТЬ ДИАПАЗОН") { showJ7Range() }, lp())
+        gap(16)
+        section("5. РАСЧЁТ ДАВЛЕНИЯ ПО НАПРЯЖЕНИЮ")
         queryVoltage = field("Напряжение, В", "")
         root.addView(queryVoltage, lp())
         root.addView(button("РАССЧИТАТЬ ДАВЛЕНИЕ") { calculate() }, lp())
         gap(16)
-        section("5. ТАБЛИЦА ИЗМЕРЕНИЙ")
+        section("6. ТАБЛИЦА ИЗМЕРЕНИЙ")
         table = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(table, lp())
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -165,6 +174,22 @@ class MainActivity : Activity() {
             val del = TextView(this).apply { text = "✕"; textSize = 18f; setTextColor(ORANGE); setPadding(dp(12), dp(4), dp(8), dp(4)); setOnClickListener { points.removeAt(index); save(); refresh() } }
             row.addView(del); table.addView(row)
         }
+    }
+
+    private fun showJ7Range() {
+        val f = regression() ?: run { toast("Сначала добавь минимум две точки"); return }
+        val min = num(minThreshold.text.toString())
+        val max = num(maxThreshold.text.toString())
+        if (min == null || max == null || min < 0 || max <= min) {
+            toast("Укажи корректный диапазон: максимум должен быть больше минимума")
+            return
+        }
+        val warning = if (min < f.minP || max > f.maxP)
+            "\n\nВНИМАНИЕ: диапазон выходит за пределы фактических измерений %.2f–%.2f кПа.".format(f.minP, f.maxP)
+        else ""
+        android.app.AlertDialog.Builder(this).setTitle("Диапазон ДАД для J7ESA")
+            .setMessage("Минимум: %.3f кПа abs\nМаксимум: %.3f кПа abs\nРазмах: %.3f кПа".format(min, max, max - min) + warning)
+            .setPositiveButton("ОК", null).show()
     }
 
     private fun calculate() {
