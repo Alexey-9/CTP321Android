@@ -87,12 +87,12 @@ class MainActivity : Activity() {
         graph = FitGraph(this)
         root.addView(graph, LinearLayout.LayoutParams(-1, dp(230)))
         gap(12)
-        section("4. ДИАПАЗОН ДАД ДЛЯ КАРТ J7ESA")
-        root.addView(label("Укажи рабочие границы абсолютного давления датчика. Они задают диапазон для построения карт.", 12, MUTED))
-        minThreshold = field("Минимальный порог давления, кПа abs", "")
-        maxThreshold = field("Максимальный порог давления, кПа abs", "")
+        section("4. ДИАПАЗОН КВАНТОВАНИЯ J7ESA")
+        root.addView(label("Введи нижний и верхний пороги квантования в кПа абсолютного давления. По рассчитанной характеристике приложение покажет соответствующие напряжения ДАД.", 12, MUTED))
+        minThreshold = field("Нижний порог квантования, кПа abs", "")
+        maxThreshold = field("Верхний порог квантования, кПа abs", "")
         root.addView(minThreshold, lp()); root.addView(maxThreshold, lp())
-        root.addView(button("ПРИМЕНИТЬ ДИАПАЗОН") { showJ7Range() }, lp())
+        root.addView(button("РАССЧИТАТЬ ПОРОГИ КВАНТОВАНИЯ") { showJ7Range() }, lp())
         gap(16)
         section("5. РАСЧЁТ ДАВЛЕНИЯ ПО НАПРЯЖЕНИЮ")
         queryVoltage = field("Напряжение, В", "")
@@ -184,11 +184,14 @@ class MainActivity : Activity() {
             toast("Укажи корректный диапазон: максимум должен быть больше минимума")
             return
         }
+        if (abs(f.k) < 1e-12) { toast("Наклон характеристики равен нулю"); return }
+        val minVoltage = (min - f.b) / f.k
+        val maxVoltage = (max - f.b) / f.k
         val warning = if (min < f.minP || max > f.maxP)
-            "\n\nВНИМАНИЕ: диапазон выходит за пределы фактических измерений %.2f–%.2f кПа.".format(f.minP, f.maxP)
+            "\n\nВНИМАНИЕ: часть диапазона выходит за пределы фактических измерений %.2f–%.2f кПа abs.".format(f.minP, f.maxP)
         else ""
-        android.app.AlertDialog.Builder(this).setTitle("Диапазон ДАД для J7ESA")
-            .setMessage("Минимум: %.3f кПа abs\nМаксимум: %.3f кПа abs\nРазмах: %.3f кПа".format(min, max, max - min) + warning)
+        android.app.AlertDialog.Builder(this).setTitle("Пороги квантования J7ESA")
+            .setMessage("Нижний порог: %.3f кПа abs\nСоответствующее напряжение: %.4f В\n\nВерхний порог: %.3f кПа abs\nСоответствующее напряжение: %.4f В\n\nДиапазон квантования: %.3f кПа".format(min, minVoltage, max, maxVoltage, max - min) + warning)
             .setPositiveButton("ОК", null).show()
     }
 
