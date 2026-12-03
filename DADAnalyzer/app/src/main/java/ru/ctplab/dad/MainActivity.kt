@@ -30,6 +30,7 @@ class MainActivity : Activity() {
     private lateinit var voltage: EditText
     private lateinit var atmosphere: EditText
     private lateinit var mode: Spinner
+    private lateinit var pressureUnit: Spinner
     private lateinit var queryVoltage: EditText
     private lateinit var results: TextView
     private lateinit var table: LinearLayout
@@ -60,12 +61,19 @@ class MainActivity : Activity() {
             setPadding(dp(8), dp(4), dp(8), dp(4))
         }
         root.addView(mode, lp())
+        pressureUnit = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                listOf("кПа", "мм рт. ст.", "bar"))
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+        }
+        root.addView(label("Единицы показания вакуумметра / манометра", 12, MUTED))
+        root.addView(pressureUnit, lp())
         atmosphere = field("Атмосферное давление, кПа", "101.325")
         root.addView(atmosphere, lp())
-        root.addView(label("Вакуумметр: Pабс = Pатм − Pвак. Манометр: Pабс = Pатм + Pизб.", 12, MUTED))
+        root.addView(label("Атмосферное давление вводится в кПа. Показания прибора автоматически переводятся из выбранных единиц в кПа.", 12, MUTED))
         gap(14)
         section("2. НОВАЯ ТОЧКА ИЗМЕРЕНИЯ")
-        pressure = field("Показание прибора, кПа", "")
+        pressure = field("Показание прибора, выбранные единицы", "")
         voltage = field("Выходное напряжение ДАД, В", "")
         root.addView(pressure, lp()); root.addView(voltage, lp())
         root.addView(button("＋  ДОБАВИТЬ ИЗМЕРЕНИЕ") { addPoint() }, lp())
@@ -90,7 +98,7 @@ class MainActivity : Activity() {
         actions.addView(button("ДЕМО-ДАННЫЕ") { demo() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         root.addView(actions, lp())
         gap(10)
-        root.addView(label("Демо-точки условные. Для реального расчёта введи собственные измерения. Данные сохраняются на телефоне.", 12, MUTED))
+        root.addView(label("Формулы: вакуумметр — Pабс = Pатм − Pвак; манометр — Pабс = Pатм + Pизб. Атмосферное давление вводится в кПа. Демо-точки условные. Данные сохраняются на телефоне.", 12, MUTED))
     }
 
     private fun addPoint() {
@@ -100,7 +108,12 @@ class MainActivity : Activity() {
         if (rawP == null || v == null) { toast("Введи давление и напряжение"); return }
         if (rawP < 0 || v < 0 || v > 5.5) { toast("Проверь введённые значения"); return }
         if (mode.selectedItemPosition != 0 && atm <= 0) { toast("Укажи атмосферное давление"); return }
-        val pAbs = when (mode.selectedItemPosition) { 1 -> atm - rawP; 2 -> atm + rawP; else -> rawP }
+        val readingKpa = when (pressureUnit.selectedItemPosition) {
+            1 -> rawP * 0.133322368
+            2 -> rawP * 100.0
+            else -> rawP
+        }
+        val pAbs = when (mode.selectedItemPosition) { 1 -> atm - readingKpa; 2 -> atm + readingKpa; else -> readingKpa }
         if (pAbs < 0) { toast("Абсолютное давление не может быть отрицательным"); return }
         points.add(Point(pAbs, v))
         points.sortBy { it.voltage }
