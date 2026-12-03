@@ -148,6 +148,7 @@ class MainActivity : Activity() {
             "Модель: P = K × U + B\n\n" +
             "K = %.5f кПа/В\n".format(f.k) +
             "B = %.5f кПа\n".format(f.b) +
+            "Offset = %.5f В\n".format(if (abs(f.k) > 1e-12) -f.b / f.k else 0.0) +
             "R² = %.6f\n".format(f.r2) +
             "Макс. отклонение = %.3f кПа\n".format(f.maxError) +
             "Нелинейность = %.2f %% диапазона\n".format(if (f.span > 0) f.maxError / f.span * 100 else 0.0) +
